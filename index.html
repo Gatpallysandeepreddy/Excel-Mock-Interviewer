@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Excel Mock Interviewer — Demo (HTML/CSS/JS)</title>
+  <style>
+    :root{--bg:#f4f6f9;--card:#fff;--accent:#0b76ff;--muted:#6b7280}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);margin:0;padding:24px;color:#111}
+    .container{max-width:900px;margin:0 auto}
+    .header{display:flex;align-items:center;gap:16px}
+    h1{margin:0;font-size:20px}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(17,24,39,0.06);}
+    .meta{color:var(--muted);font-size:13px}
+
+    /* chat */
+    .chat{height:300px;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#fff, #fbfdff);border-radius:10px;border:1px solid #e6eefc}
+    .msg{max-width:78%;padding:12px;border-radius:10px;line-height:1.4}
+    .left{align-self:flex-start;background:#eef6ff;border:1px solid #d9e9ff}
+    .right{align-self:flex-end;background:#eef7ec;border:1px solid #ddf5db}
+    .meta-small{font-size:12px;color:var(--muted);margin-top:6px}
+
+    /* controls */
+    .controls{display:flex;gap:8px;margin-top:12px}
+    input[type="text"], textarea{flex:1;padding:10px;border-radius:8px;border:1px solid #d7dbe0}
+    button{background:var(--accent);color:#fff;padding:10px 12px;border:none;border-radius:8px;cursor:pointer}
+    button.secondary{background:#fff;color:var(--accent);border:1px solid #d7e7ff}
+
+    .summary{margin-top:14px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #eef2f6;text-align:left}
+
+    .footer-note{margin-top:10px;color:var(--muted);font-size:13px}
+
+    /* responsive */
+    @media (max-width:640px){.chat{height:420px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Excel Mock Interviewer</h1>
+      </div>
+    </div>
+
+    <div style="height:12px"></div>
+
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+        <div>
+          <div class="meta-small">Interviewer persona: <strong>Senior Data Analyst (automated)</strong></div>
+          <div class="meta-small">Flow: Intro → 10 questions → evaluation → summary</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="startBtn">Start Interview</button>
+          <button id="resetBtn" class="secondary">Reset</button>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div id="chat" class="chat" aria-live="polite"></div>
+
+      <div class="controls">
+        <input id="answerInput" type="text" placeholder="Type your answer here..." aria-label="Answer input" />
+        <button id="sendBtn">Submit</button>
+        <button id="hintBtn" class="secondary">Request Hint</button>
+      </div>
+
+      <div class="summary" id="summary"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- Question bank / rubric ---
+    const questions = [
+      {
+        id:1,
+        q:"What's the formula to return the sum of values in A1:A10 that are > 100? Explain briefly.",
+        keywords:["SUMIF","SUMIFS","sumif","criteria","\">100\""],
+        ideal:"Use SUMIF. Example: =SUMIF(A1:A10,\">100\") — this sums values greater than 100.",
+        weight:1
+      },
+      {
+        id:2,
+        q:"How would you use VLOOKUP to find a price in a table where product codes are in column A and prices in column C?",
+        keywords:["VLOOKUP","lookup","4th","FALSE","exact match","range","A:C"],
+        ideal:"=VLOOKUP(product_code, A:C, 3, FALSE) — this looks up exact match in col A and returns col C (3rd column in the range).",
+        weight:1
+      },
+      {
+        id:3,
+        q:"Describe how you'd create a pivot table to show total sales per region.",
+        keywords:["pivot","rows","values","drag","region","sum","group"],
+        ideal:"Insert → PivotTable. Put Region in Rows and Sales in Values (set to Sum). Optionally group dates or filter by product.",
+        weight:1
+      },
+      {
+        id:4,
+        q:"What does the IFERROR function do? Give an example.",
+        keywords:["IFERROR","catch","error","0","NA","example","=IFERROR"],
+        ideal:"IFERROR(value, fallback) returns fallback if value returns an error. Example: =IFERROR(A2/B2, 0).",
+        weight:1
+      },
+      {
+        id:5,
+        q:"How can conditional formatting be used to highlight duplicate values in a range?",
+        keywords:["conditional formatting","duplicate","remove duplicates","formula","countif","COUNTIF"],
+        ideal:"Use Conditional Formatting → Use a formula: =COUNTIF(range, cell)>1 or choose uplicate Values built-in rule. This highlights duplicates.",
+        weight:1
+      },
+      {
+        id:6,
+        q:"Which chart would you use to compare monthly revenue across 3 products, and why?",
+        keywords:["clustered column","line chart","stacked","compare","trend"],
+        ideal:"Use a clustered column chart or line chart. Column charts compare categories (months) across products; line charts show trends over time.",
+        weight:1
+      },
+      {
+  id:7,
+  q:"How would you extract the year from a date in cell A2 using a formula?",
+  keywords:["YEAR","function","date","extract"],
+  ideal:"Use =YEAR(A2) — it returns the year portion of the date in cell A2.",
+  weight:1
+},
+{
+  id:8,
+  q:"Explain how you can combine first name in cell A2 and last name in cell B2 into one cell with a space in between.",
+  keywords:["CONCATENATE","&","TEXTJOIN","combine","space"],
+  ideal:"Use =A2 & \" \" & B2 or =CONCATENATE(A2,\" \",B2). In newer Excel, =TEXTJOIN(\" \", TRUE, A2,B2).",
+  weight:1
+},
+{
+  id:9,
+  q:"What’s the difference between absolute and relative references in Excel? Give an example.",
+  keywords:["$","absolute","relative","cell reference","copy formula"],
+  ideal:"Relative references (A1) adjust when copied; absolute references ($A$1) remain fixed. Example: =A1*$B$1, where B1 is fixed as an absolute reference.",
+  weight:1
+},
+{
+  id:10,
+  q:"How can you remove duplicate rows from a dataset in Excel?",
+  keywords:["Remove Duplicates","Data tab","unique","conditional formatting","Power Query"],
+  ideal:"Select the data → Data tab → Remove Duplicates. Alternatively, use Conditional Formatting to highlight duplicates or Power Query to load unique rows.",
+  weight:1
+}
+
+ ];
+
+    // --- State ---
+    let state = {
+      started:false,
+      current: -1,
+      answers:[],
+      scores:[],
+      hintsUsed:0
+    };
+
+    // --- Elements ---
+    const chat = document.getElementById('chat');
+    const startBtn = document.getElementById('startBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const answerInput = document.getElementById('answerInput');
+    const hintBtn = document.getElementById('hintBtn');
+    const summaryDiv = document.getElementById('summary');
+
+    function appendMsg(text, side='left', small=''){
+      const el = document.createElement('div');
+      el.className = 'msg ' + (side==='left' ? 'left' : 'right');
+      el.innerHTML = text + (small? ('<div class="meta-small">'+small+ '</div>') : '');
+      chat.appendChild(el);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function interviewerSay(text){ appendMsg('<strong>Emma (Interviewer)</strong><br/>' + escapeHtml(text),'left'); }
+    function candidateSay(text){ appendMsg('<strong>You</strong><br/>' + escapeHtml(text),'right'); }
+
+    function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\n','<br/>'); }
+
+    function startInterview(){
+      state = {started:true,current:0,answers:[],scores:[],hintsUsed:0};
+      chat.innerHTML=''; summaryDiv.innerHTML='';
+      interviewerSay("Hi — I'm Emma, your automated Excel interviewer. I'll ask 6 questions covering formulas, lookups, pivot tables, conditional formatting and charts. Answer in plain text. Type 'skip' to skip a question. You can request up to 2 hints. Ready? Let's begin.");
+      setTimeout(()=> askCurrent(),900);
+    }
+
+    function askCurrent(){
+      const q = questions[state.current];
+      interviewerSay((state.current+1)+". " + q.q);
+    }
+
+    function evaluateAnswer(text, q){
+      // simple keyword matching + heuristics
+      const answerLow = text.toLowerCase();
+      const tokens = answerLow.split(/[^a-z0-9]+/).filter(Boolean);
+      let score = 0; let found=[];
+      q.keywords.forEach(k =>{
+        const kl = k.toLowerCase();
+        if(answerLow.includes(kl) || tokens.includes(kl.replace(/[^a-z0-9]/g,''))){ score += 1; found.push(k); }
+      });
+      // heuristics: length of answer
+      if(tokens.length > 10) score += 0.5;
+      // penalty for skip
+      if(answerLow.trim()==='skip') score = 0;
+      // normalize to 0-5
+      const max = q.keywords.length + 0.5;
+      const norm = Math.min(5, Math.round((score / max) * 5 * 10)/10);
+      return {score: norm, found};
+    }
+
+    function submitAnswer(){
+      if(!state.started) return alert('Click Start Interview first');
+      const text = answerInput.value.trim();
+      if(!text){ return; }
+      candidateSay(text);
+      const q = questions[state.current];
+      const evalRes = evaluateAnswer(text, q);
+      state.answers.push({qid:q.id, q:q.q, answer:text});
+      state.scores.push(evalRes.score);
+
+      // immediate short feedback
+      const fb = (evalRes.score>=3) ? 'Good — you covered key points: ' + evalRes.found.join(', ') : (evalRes.found.length? 'Partially correct — mentions: ' + evalRes.found.join(', ') : 'Answer incomplete or missing keywords.');
+      interviewerSay(fb + ` (score: ${evalRes.score}/5)`);
+
+      // go to next or finish
+      state.current +=1;
+      answerInput.value='';
+      if(state.current < questions.length){
+        setTimeout(()=> askCurrent(),700);
+      } else {
+        setTimeout(()=> finishInterview(),900);
+      }
+    }
+
+    function finishInterview(){
+      interviewerSay('Thank you — that concludes the interview. I will now generate your performance summary.');
+      // generate summary
+      const totalScore = state.scores.reduce((a,b)=>a+b,0);
+      const maxPossible = questions.length * 5;
+      const pct = Math.round((totalScore / maxPossible) * 100);
+
+      let strengths = [];
+      let weaknesses = [];
+      questions.forEach((q,i)=>{
+        const s = state.scores[i]||0;
+        if(s>=3.5) strengths.push((i+1)+'. '+ q.q);
+        if(s<2.5) weaknesses.push((i+1)+'. '+ q.q);
+      });
+
+      const overall = pct >=80 ? 'Strong' : (pct>=60 ? 'Competent' : (pct>=40 ? 'Needs Improvement' : 'Insufficient'));
+
+      // Show detailed table
+      let html = '<div class="card"><h3>Performance Summary</h3>';
+      html += '<p class="meta-small">Overall score: <strong>' + pct + '%</strong> — ' + overall + '</p>';
+      html += '<table><thead><tr><th>Question</th><th>Your answer (short)</th><th>Score</th></tr></thead><tbody>';
+      questions.forEach((q,i)=>{
+        const a = state.answers[i] ? escapeHtml(state.answers[i].answer).slice(0,120) : '<em>No answer</em>';
+        const s = state.scores[i] || 0;
+        html += `<tr><td>${i+1}. ${escapeHtml(q.q)}</td><td>${a}</td><td>${s}/5</td></tr>`;
+      });
+      html += '</tbody></table>';
+      html += '<p><strong>Strengths:</strong><br/>' + (strengths.length? strengths.join('<br/>') : '<em>None identified</em>') + '</p>';
+      html += '<p><strong>Weaknesses / Recommendations:</strong><br/>' + (weaknesses.length? weaknesses.join('<br/>') : '<em>None identified</em>') + '</p>';
+      html += '<p class="meta-small">Suggestions: Review SUMIF/LOOKUP syntax, PivotTable steps, IFERROR usage, and conditional formatting formulas. Practice by building small spreadsheets with examples.</p>';
+      html += '</div>';
+
+      summaryDiv.innerHTML = html;
+
+      // Also print a transcript link (in chat)
+      interviewerSay('I have saved a brief transcript summary below. You can copy/paste the transcript for your records.');
+      const transcript = {meta:{score_pct:pct, overall}, QAs: state.answers.map((a,i)=>({q:questions[i].q, answer:a.answer, score: state.scores[i]}))};
+      appendMsg('<pre style="white-space:pre-wrap;max-width:720px;">' + escapeHtml(JSON.stringify(transcript, null, 2)) + '</pre>','left');
+    }
+
+    // -- Hints system --
+    function provideHint(){
+      if(!state.started) return alert('Start interview first');
+      if(state.hintsUsed >=2) return alert('Max 2 hints allowed in this session.');
+      const q = questions[state.current];
+      const hint = 'Hint: Think about Excel functions or steps — keywords: ' + q.keywords.slice(0,3).join(', ');
+      state.hintsUsed +=1;
+      interviewerSay(hint);
+    }
+
+    // --- sample transcripts (for demo) ---
+    const samples = [
+      {name:'Sample Good Candidate', transcript:[
+        {q:questions[0].q, a:'Use SUMIF like =SUMIF(A1:A10,">100") to sum values greater than 100.'},
+        {q:questions[1].q, a:'=VLOOKUP(code, A:C, 3, FALSE) to get price from column C.'},
+        {q:questions[2].q, a:'Insert PivotTable, put Region in Rows and Sales in Values (Sum).'},
+        {q:questions[3].q, a:'IFERROR(value, fallback) e.g. =IFERROR(A2/B2,0).'},
+        {q:questions[4].q, a:'Use Conditional Formatting with formula =COUNTIF(range, A2)>1 or use Duplicate Values rule.'},
+        {q:questions[5].q, a:'Clustered column to compare monthly revenue across products; line chart for trend.'}
+      ]},
+      {name:'Sample Weak Candidate', transcript:[
+        {q:questions[0].q, a:'I would use SUM or filter and add.'},
+        {q:questions[1].q, a:'Maybe use lookup function.'},
+        {q:questions[2].q, a:'Pivot tables group data? not sure.'},
+        {q:questions[3].q, a:'I think IFERROR handles errors.'},
+        {q:questions[4].q, a:'Highlight duplicates maybe via sort.'},
+        {q:questions[5].q, a:'Use charts to show numbers.'}
+      ]}
+    ];
+
+    function loadSample(idx){
+      startInterview();
+      setTimeout(()=>{
+        // feed answers automatically
+        const s = samples[idx].transcript;
+        let i=0;
+        function step(){
+          if(i>=s.length) return;
+          answerInput.value = s[i].a;
+          submitAnswer();
+          i+=1;
+          setTimeout(step,900);
+        }
+        setTimeout(step,900);
+      },800);
+    }
+
+    // --- UI hooks ---
+    startBtn.addEventListener('click', ()=> startInterview());
+    sendBtn.addEventListener('click', ()=> submitAnswer());
+    resetBtn.addEventListener('click', ()=> { if(confirm('Reset the session?')){ chat.innerHTML=''; summaryDiv.innerHTML=''; state={started:false,current:-1,answers:[],scores:[],hintsUsed:0}; } });
+    hintBtn.addEventListener('click', ()=> provideHint());
+
+    answerInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); submitAnswer(); } });
+
+    // right-click menu: quick sample loader
+    document.addEventListener('contextmenu', function(e){
+      // small context menu for demo only
+    });
+
+    // optional: expose loadSample for console
+    window.loadSample = loadSample;
+
+    // End of script
+  </script>
+
+</body>
+</html>
