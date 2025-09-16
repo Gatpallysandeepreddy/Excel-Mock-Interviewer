@@ -288,21 +288,30 @@
     // --- sample transcripts (for demo) ---
     const samples = [
       {name:'Sample Good Candidate', transcript:[
-        {q:questions[0].q, a:'Use SUMIF like =SUMIF(A1:A10,">100") to sum values greater than 100.'},
-        {q:questions[1].q, a:'=VLOOKUP(code, A:C, 3, FALSE) to get price from column C.'},
-        {q:questions[2].q, a:'Insert PivotTable, put Region in Rows and Sales in Values (Sum).'},
-        {q:questions[3].q, a:'IFERROR(value, fallback) e.g. =IFERROR(A2/B2,0).'},
-        {q:questions[4].q, a:'Use Conditional Formatting with formula =COUNTIF(range, A2)>1 or use Duplicate Values rule.'},
-        {q:questions[5].q, a:'Clustered column to compare monthly revenue across products; line chart for trend.'}
-      ]},
-      {name:'Sample Weak Candidate', transcript:[
-        {q:questions[0].q, a:'I would use SUM or filter and add.'},
-        {q:questions[1].q, a:'Maybe use lookup function.'},
-        {q:questions[2].q, a:'Pivot tables group data? not sure.'},
-        {q:questions[3].q, a:'I think IFERROR handles errors.'},
-        {q:questions[4].q, a:'Highlight duplicates maybe via sort.'},
-        {q:questions[5].q, a:'Use charts to show numbers.'}
-      ]}
+  {q:questions[0].q, a:'Use SUMIF like =SUMIF(A1:A10,">100") to sum values greater than 100.'},
+  {q:questions[1].q, a:'=VLOOKUP(code, A:C, 3, FALSE) to get price from column C.'},
+  {q:questions[2].q, a:'Insert PivotTable, put Region in Rows and Sales in Values (Sum).'},
+  {q:questions[3].q, a:'IFERROR(value, fallback) e.g. =IFERROR(A2/B2,0).'},
+  {q:questions[4].q, a:'Use Conditional Formatting with formula =COUNTIF(range, A2)>1 or use Duplicate Values rule.'},
+  {q:questions[5].q, a:'Clustered column to compare monthly revenue across products; line chart for trend.'},
+  {q:questions[6].q, a:'=YEAR(A2) extracts the year from the date in A2.'},
+  {q:questions[7].q, a:'=A2 & " " & B2 or =CONCATENATE(A2," ",B2) to combine first and last names.'},
+  {q:questions[8].q, a:'Relative (A1) adjusts when copied; absolute ($A$1) stays fixed. Example: =A1*$B$1.'},
+  {q:questions[9].q, a:'Use Data → Remove Duplicates or Conditional Formatting/Power Query to remove duplicates.'}
+]},
+{name:'Sample Weak Candidate', transcript:[
+  {q:questions[0].q, a:'I would use SUM or filter and add.'},
+  {q:questions[1].q, a:'Maybe use lookup function.'},
+  {q:questions[2].q, a:'Pivot tables group data? not sure.'},
+  {q:questions[3].q, a:'I think IFERROR handles errors.'},
+  {q:questions[4].q, a:'Highlight duplicates maybe via sort.'},
+  {q:questions[5].q, a:'Use charts to show numbers.'},
+  {q:questions[6].q, a:'Maybe format the date differently.'},
+  {q:questions[7].q, a:'Type first and last name manually together.'},
+  {q:questions[8].q, a:'I think references are just the cell name.'},
+  {q:questions[9].q, a:'Delete repeated rows by hand.'}
+]}
+
     ];
 
     function loadSample(idx){
@@ -342,4 +351,5 @@
   </script>
 
 </body>
+
 </html>
